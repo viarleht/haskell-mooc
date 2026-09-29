@@ -162,7 +162,7 @@ isOrdered Empty = True
 -- -> recursion on subtrees
 --
 -- I think this might check allValues pass too many times? But works at least
-isOrdered (Node x t1 t2) = allValues (<x) t1 && allValues (>x) t2 && isOrdered t1 && isOrdered t2
+isOrdered (Node x t1 t2) = allValues (< x) t1 && allValues (> x) t2 && isOrdered t1 && isOrdered t2
 
 ------------------------------------------------------------------------------
 -- Ex 8: a path in a tree can be represented as a list of steps that
@@ -182,15 +182,17 @@ data Step = StepL | StepR
 
 walk :: [Step] -> Tree a -> Maybe a
 -- Edge cases
-walk [] tree = case tree of Empty -> Nothing
-                            (Node a _ _) -> Just a
+walk [] tree = case tree of
+  Empty -> Nothing
+  (Node a _ _) -> Just a
 walk _ Empty = Nothing
 -- Recursion
-walk steps (Node a t1 t2) = let 
- hs = head steps 
- ts = tail steps in 
- case hs of StepL -> walk ts t1
-            StepR -> walk ts t2
+walk steps (Node a t1 t2) =
+  let hs = head steps
+      ts = tail steps
+   in case hs of
+        StepL -> walk ts t1
+        StepR -> walk ts t2
 
 ------------------------------------------------------------------------------
 -- Ex 9: given a tree, a path and a value, set the value at the end of
@@ -215,8 +217,9 @@ set :: [Step] -> a -> Tree a -> Tree a
 set _ _ Empty = Empty
 set [] val (Node a t1 t2) = Node val t1 t2
 set path val (Node a t1 t2) =
-   case head path of StepL -> Node a (set (tail path) val t1) t2
-                     StepR -> Node a t1 (set (tail path) val t2)
+  case head path of
+    StepL -> Node a (set (tail path) val t1) t2
+    StepR -> Node a t1 (set (tail path) val t2)
 
 ------------------------------------------------------------------------------
 -- Ex 10: given a value and a tree, return a path that goes from the
@@ -233,13 +236,21 @@ set path val (Node a t1 t2) =
 
 search :: (Eq a) => a -> Tree a -> Maybe [Step]
 search _ Empty = Nothing
-search val tree = pathGen [] tree
- where 
-  pathGen path Empty = Nothing
-  -- This might be stupid but it works
-  pathGen path (Node a t1 t2) = if a == val then Just path else
-  -- Needs Nothing check first
-    case pathGen pathL t1 of Nothing -> pathGen pathR t2
-                             Just pathL -> Just pathL
-   where pathL = path ++ [StepL]
-         pathR = path ++ [StepR]
+search val (Node a left right)
+  | a == val = Just []
+  | otherwise = case search val left of
+      Just path -> Just (StepL : path)
+      Nothing -> case search val right of
+        Just path -> Just (StepR : path)
+        Nothing -> Nothing
+
+-- search val tree = pathGen [] tree
+--  where
+--   pathGen path Empty = Nothing
+--   -- This might be stupid but it works
+--   pathGen path (Node a t1 t2) = if a == val then Just path else
+--   -- Needs Nothing check first
+--     case pathGen pathL t1 of Nothing -> pathGen pathR t2
+--                              Just pathL -> Just pathL
+--    where pathL = path ++ [StepL]
+--          pathR = path ++ [StepR]
