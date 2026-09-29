@@ -15,7 +15,8 @@ data Tree a = Empty | Node a (Tree a) (Tree a)
 -- because the tree might be empty (i.e. just a Empty)
 
 valAtRoot :: Tree a -> Maybe a
-valAtRoot t = todo
+valAtRoot Empty = Nothing
+valAtRoot (Node a _ _) = Just a
 
 ------------------------------------------------------------------------------
 -- Ex 2: compute the size of a tree, that is, the number of Node
@@ -26,7 +27,8 @@ valAtRoot t = todo
 --   treeSize (Node 3 (Node 7 Empty Empty) (Node 1 Empty Empty))  ==>  3
 
 treeSize :: Tree a -> Int
-treeSize t = todo
+treeSize Empty = 0
+treeSize (Node a t1 t2) = 1 + treeSize t1 + treeSize t2
 
 ------------------------------------------------------------------------------
 -- Ex 3: get the largest value in a tree of positive Ints. The
@@ -37,7 +39,8 @@ treeSize t = todo
 --   treeMax (Node 3 (Node 5 Empty Empty) (Node 4 Empty Empty))  ==>  5
 
 treeMax :: Tree Int -> Int
-treeMax = todo
+treeMax Empty = 0
+treeMax (Node n t1 t2) = maximum [n, treeMax t1, treeMax t2]
 
 ------------------------------------------------------------------------------
 -- Ex 4: implement a function that checks if all tree values satisfy a
@@ -49,7 +52,9 @@ treeMax = todo
 --   allValues (>0) (Node 1 Empty (Node 0 Empty Empty))  ==>  False
 
 allValues :: (a -> Bool) -> Tree a -> Bool
-allValues condition tree = todo
+allValues condition Empty = True
+-- Better way to write this?
+allValues condition (Node a t1 t2) = condition a && allValues condition t1 && allValues condition t2
 
 ------------------------------------------------------------------------------
 -- Ex 5: implement map for trees.
@@ -61,7 +66,8 @@ allValues condition tree = todo
 --   ==> (Node 2 (Node 3 Empty Empty) (Node 4 Empty Empty))
 
 mapTree :: (a -> b) -> Tree a -> Tree b
-mapTree f t = todo
+mapTree f Empty = Empty
+mapTree f (Node a t1 t2) = Node (f a) (mapTree f t1) (mapTree f t2)
 
 ------------------------------------------------------------------------------
 -- Ex 6: given a value and a tree, build a new tree that is the same,
@@ -104,8 +110,9 @@ mapTree f t = todo
 --     ==> (Node 1 Empty
 --                 (Node 3 Empty Empty))
 
-cull :: Eq a => a -> Tree a -> Tree a
-cull val tree = todo
+cull :: (Eq a) => a -> Tree a -> Tree a
+cull val Empty = Empty
+cull val (Node x t1 t2) = if x == val then Empty else Node x (cull val t1) (cull val t2)
 
 ------------------------------------------------------------------------------
 -- Ex 7: check if a tree is ordered. A tree is ordered if:
@@ -146,8 +153,16 @@ cull val tree = todo
 --                             (Node 1 Empty Empty))
 --                     (Node 3 Empty Empty))   ==>   True
 
-isOrdered :: Ord a => Tree a -> Bool
-isOrdered = todo
+isOrdered :: (Ord a) => Tree a -> Bool
+isOrdered Empty = True
+-- Maybe easier and/or more efficient way to do this,
+-- but I feel like it would be annoying to write.
+-- -> check that allValues passes for both L and R subtrees with
+-- given conditions
+-- -> recursion on subtrees
+--
+-- I think this might check allValues pass too many times? But works at least
+isOrdered (Node x t1 t2) = allValues (<x) t1 && allValues (>x) t2 && isOrdered t1 && isOrdered t2
 
 ------------------------------------------------------------------------------
 -- Ex 8: a path in a tree can be represented as a list of steps that
@@ -166,7 +181,16 @@ data Step = StepL | StepR
 --   walk [StepL,StepL] (Node 1 (Node 2 Empty Empty) Empty)  ==>  Nothing
 
 walk :: [Step] -> Tree a -> Maybe a
-walk = todo
+-- Edge cases
+walk [] tree = case tree of Empty -> Nothing
+                            (Node a _ _) -> Just a
+walk _ Empty = Nothing
+-- Recursion
+walk steps (Node a t1 t2) = let 
+ hs = head steps 
+ ts = tail steps in 
+ case hs of StepL -> walk ts t1
+            StepR -> walk ts t2
 
 ------------------------------------------------------------------------------
 -- Ex 9: given a tree, a path and a value, set the value at the end of
@@ -186,8 +210,13 @@ walk = todo
 --
 --   set [StepL,StepR] 1 (Node 0 Empty Empty)  ==>  (Node 0 Empty Empty)
 
+-- Could mb use function walk here but idk
 set :: [Step] -> a -> Tree a -> Tree a
-set path val tree = todo
+set _ _ Empty = Empty
+set [] val (Node a t1 t2) = Node val t1 t2
+set path val (Node a t1 t2) =
+   case head path of StepL -> Node a (set (tail path) val t1) t2
+                     StepR -> Node a t1 (set (tail path) val t2)
 
 ------------------------------------------------------------------------------
 -- Ex 10: given a value and a tree, return a path that goes from the
@@ -202,5 +231,15 @@ set path val tree = todo
 --                            (Node 1 Empty Empty))
 --                    (Node 5 Empty Empty))                     ==>  Just [StepL,StepR]
 
-search :: Eq a => a -> Tree a -> Maybe [Step]
-search = todo
+search :: (Eq a) => a -> Tree a -> Maybe [Step]
+search _ Empty = Nothing
+search val tree = pathGen [] tree
+ where 
+  pathGen path Empty = Nothing
+  -- This might be stupid but it works
+  pathGen path (Node a t1 t2) = if a == val then Just path else
+  -- Needs Nothing check first
+    case pathGen pathL t1 of Nothing -> pathGen pathR t2
+                             Just pathL -> Just pathL
+   where pathL = path ++ [StepL]
+         pathR = path ++ [StepR]
