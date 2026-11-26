@@ -4,7 +4,7 @@ module Set7 where
 
 import Mooc.Todo
 import Data.List
-import Data.List.NonEmpty (NonEmpty ((:|)))
+import Data.List.NonEmpty (NonEmpty ((:|)), toList)
 import Data.Monoid
 import Data.Semigroup
 
@@ -26,11 +26,11 @@ data Velocity = Velocity Double
 
 -- velocity computes a velocity given a distance and a time
 velocity :: Distance -> Time -> Velocity
-velocity = todo
+velocity (Distance d) (Time t) = Velocity (d/t)
 
 -- travel computes a distance given a velocity and a time
 travel :: Velocity -> Time -> Distance
-travel = todo
+travel (Velocity v) (Time t) = Distance ( v * t )
 
 ------------------------------------------------------------------------------
 -- Ex 2: let's implement a simple Set datatype. A Set is a list of
@@ -49,15 +49,17 @@ data Set a = Set [a]
 
 -- emptySet is a set with no elements
 emptySet :: Set a
-emptySet = todo
+emptySet = Set []
 
 -- member tests if an element is in a set
 member :: Eq a => a -> Set a -> Bool
-member = todo
+member a (Set s) = a `elem` s
 
 -- add a member to a set
-add :: a -> Set a -> Set a
-add = todo
+add :: Ord a => a -> Set a -> Set a
+add x (Set y)
+ | member x (Set y) == False   = Set (sort ([x] ++ y))
+ | otherwise = Set y
 
 ------------------------------------------------------------------------------
 -- Ex 3: a state machine for baking a cake. The type Event represents
@@ -92,10 +94,18 @@ add = todo
 data Event = AddEggs | AddFlour | AddSugar | Mix | Bake
   deriving (Eq,Show)
 
-data State = Start | Error | Finished
+data State = Start | Error | EggOK | FlourOK | SugarOK | FlourSugarOK | MixOK | Finished
   deriving (Eq,Show)
 
-step = todo
+step Finished _ = Finished
+step Start AddEggs = EggOK
+step EggOK AddFlour = FlourOK
+step EggOK AddSugar = SugarOK
+step SugarOK AddFlour = FlourSugarOK
+step FlourOK AddSugar = FlourSugarOK
+step FlourSugarOK Mix = MixOK
+step MixOK Bake = Finished
+step _ _ = Error
 
 -- do not edit this
 bake :: [Event] -> State
@@ -115,8 +125,7 @@ bake events = go Start events
 --   average (1.0 :| [2.0,3.0])  ==>  2.0
 
 average :: Fractional a => NonEmpty a -> a
-average = todo
-
+average ( x :| []) = x
 ------------------------------------------------------------------------------
 -- Ex 5: reverse a NonEmpty list.
 --
@@ -135,7 +144,12 @@ reverseNonEmpty = todo
 -- velocity (Distance 50 <> Distance 10) (Time 1 <> Time 2)
 --    ==> Velocity 20
 
-
+instance Semigroup Velocity where
+    Velocity a <> Velocity b = Velocity (a+b)
+instance Semigroup Distance where
+    Distance a <> Distance b = Distance (a+b)
+instance Semigroup Time where
+    Time a <> Time b = Time(a+b)
 ------------------------------------------------------------------------------
 -- Ex 7: implement a Monoid instance for the Set type from exercise 2.
 -- The (<>) operation should be the union of sets.
@@ -144,6 +158,12 @@ reverseNonEmpty = todo
 --
 -- What are the class constraints for the instances?
 
+instance Ord a => Semigroup (Set a) where
+-- Could use the set add func as well
+    Set x <> Set y = Set (sort (union x y))
+
+instance Ord a => Monoid (Set a) where 
+    mempty = emptySet 
 
 ------------------------------------------------------------------------------
 -- Ex 8: below you'll find two different ways of representing

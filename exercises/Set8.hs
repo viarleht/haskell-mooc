@@ -132,8 +132,16 @@ renderListExample = renderList justADot (9,11) (9,11)
 --      ["ff69b4","ff69b4","ff69b4"],
 --      ["000000","000000","000000"]]
 
+-- examplePicture1 = Picture f
+--   where f (Coord x y) | abs (x+y) < 100 = pink    -- top corner is pink
+--                       | max x y < 200 = white     -- surrounded by a white square
+--                       | otherwise = black         -- rest of the picture is black
+
 dotAndLine :: Picture
-dotAndLine = todo
+dotAndLine = Picture f where
+    f (Coord 3 4) = white
+    f (Coord _ 8) = pink
+    f _           = black
 ------------------------------------------------------------------------------
 
 ------------------------------------------------------------------------------
@@ -166,10 +174,12 @@ dotAndLine = todo
 --          ["7f0000","7f0000","7f0000"]]
 
 blendColor :: Color -> Color -> Color
-blendColor = todo
+blendColor (Color r1 b1 g1) (Color r2 b2 g2) =
+    Color ((r1+r2) `div ` 2) ((b1+b2) `div ` 2) ((g1+g2) `div ` 2)
 
 combine :: (Color -> Color -> Color) -> Picture -> Picture -> Picture
-combine = todo
+combine func (Picture p) (Picture q) = Picture f where
+    f (Coord x y) = func (p (Coord x y)) (q (Coord x y))
 
 ------------------------------------------------------------------------------
 
@@ -240,7 +250,8 @@ exampleCircle = fill red (circle 80 100 200)
 --        ["000000","000000","000000","000000","000000","000000"]]
 
 rectangle :: Int -> Int -> Int -> Int -> Shape
-rectangle x0 y0 w h = todo
+rectangle x0 y0 w h = Shape f where
+    f (Coord x y) =  ( x >= x0 ) && ( x < x0 + w  ) && ( y >= y0 ) && ( y < y0 + h )
 ------------------------------------------------------------------------------
 
 ------------------------------------------------------------------------------
@@ -256,10 +267,12 @@ rectangle x0 y0 w h = todo
 -- shape.
 
 union :: Shape -> Shape -> Shape
-union = todo
+union (Shape s1) (Shape s2) = Shape f where
+    f (Coord x y) = s1(Coord x y) || s2(Coord x y)
 
 cut :: Shape -> Shape -> Shape
-cut = todo
+cut (Shape s1) (Shape s2) = Shape f where
+    f (Coord x y) = s1(Coord x y) && not (s2(Coord x y))
 ------------------------------------------------------------------------------
 
 -- Here's a snowman, built using union from circles and rectangles.
@@ -287,7 +300,12 @@ exampleSnowman = fill white snowman
 --        ["000000","000000","000000"]]
 
 paintSolid :: Color -> Shape -> Picture -> Picture
-paintSolid color shape base = todo
+
+-- todo
+paintSolid color shape (Picture bf) = Picture f where
+    f (Coord x y)   | contains shape x y        = color
+                    | otherwise                 = bf (Coord x y)
+
 ------------------------------------------------------------------------------
 
 allWhite :: Picture

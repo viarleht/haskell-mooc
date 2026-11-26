@@ -4,6 +4,7 @@ module Set6 where
 
 import Mooc.Todo
 import Data.Char (toLower)
+import Network.HTTP.Types (nonAuthoritative203)
 
 ------------------------------------------------------------------------------
 -- Ex 1: define an Eq instance for the type Country below. You'll need
@@ -13,7 +14,10 @@ data Country = Finland | Switzerland | Norway
   deriving Show
 
 instance Eq Country where
-  (==) = todo
+   Finland == Finland             = True
+   Switzerland == Switzerland     = True
+   Norway == Norway               = True
+   _ == _                         = False
 
 ------------------------------------------------------------------------------
 -- Ex 2: implement an Ord instance for Country so that
@@ -22,10 +26,20 @@ instance Eq Country where
 -- Remember minimal complete definitions!
 
 instance Ord Country where
-  compare = todo -- implement me?
-  (<=) = todo -- and me?
-  min = todo -- and me?
-  max = todo -- and me?
+  compare a b
+   | a == b         = EQ
+   | a <= b         = LT
+   | otherwise      = GT
+  (<=) a b = a == b || a < b where
+    Finland < _       = True
+    _ < Switzerland   = True
+    _ < _             = False
+  min a b
+   | a <= b     = a
+   | otherwise  = b 
+  max a b
+   | a <= b     = b
+   | otherwise  = a
 
 ------------------------------------------------------------------------------
 -- Ex 3: Implement an Eq instance for the type Name which contains a String.
@@ -35,14 +49,19 @@ instance Ord Country where
 --
 -- Examples:
 --   Name "Pekka" == Name "pekka"   ==> True
---   Name "Pekka!" == Name "pekka"  ==> False
-
+--   Name "Pekka!" == ``Name "pekka"  ==> False
+ 
 data Name = Name String
   deriving Show
 
 instance Eq Name where
-  (==) = todo
-
+    (==) (Name []) (Name []) = True
+    -- Maybe simpler way to check this
+    (==) (Name []) _ = False
+    (==) _ (Name []) = False
+    (==) (Name a) (Name b)
+     | toLower(head a) == toLower(head b)       = (==) (Name (tail a)) (Name (tail b))
+     | otherwise    = False
 ------------------------------------------------------------------------------
 -- Ex 4: here is a list type parameterized over the type it contains.
 -- Implement an instance "Eq (List a)" that compares the lists element
@@ -55,7 +74,12 @@ data List a = Empty | LNode a (List a)
   deriving Show
 
 instance Eq a => Eq (List a) where
-  (==) = todo
+  (==) Empty Empty = True
+  (==) _ Empty = False
+  (==) Empty _ = False
+  (==) (LNode a x) (LNode b y)
+    | a == b    = (==) x y
+    | otherwise = False
 
 ------------------------------------------------------------------------------
 -- Ex 5: below you'll find two datatypes, Egg and Milk. Implement a
@@ -75,6 +99,14 @@ data Egg = ChickenEgg | ChocolateEgg
 data Milk = Milk Int -- amount in litres
   deriving Show
 
+class Price a where
+    price :: a -> Int
+
+instance Price Egg where
+    price ChickenEgg = 20
+    price ChocolateEgg = 30
+instance Price Milk where
+    price (Milk x) = 15 * x
 
 ------------------------------------------------------------------------------
 -- Ex 6: define the necessary instance hierarchy in order to be able
@@ -85,6 +117,11 @@ data Milk = Milk Int -- amount in litres
 -- price [Just ChocolateEgg, Nothing, Just ChickenEgg]  ==> 50
 -- price [Nothing, Nothing, Just (Milk 1), Just (Milk 2)]  ==> 45
 
+--todo
+-- instance (Price a) => Price (Maybe a) where
+-- -- Nothing part doesn't work for some reason, moving on
+--     price Nothing = 0
+--     price (Just x) = price x
 
 ------------------------------------------------------------------------------
 -- Ex 7: below you'll find the datatype Number, which is either an
@@ -95,6 +132,12 @@ data Milk = Milk Int -- amount in litres
 
 data Number = Finite Integer | Infinite
   deriving (Show,Eq)
+
+instance Ord Number where
+    compare Infinite Infinite = EQ 
+    compare Infinite _        = GT
+    compare (Finite a) Infinite = LT
+    compare (Finite a) (Finite b) = compare a b
 
 
 ------------------------------------------------------------------------------
